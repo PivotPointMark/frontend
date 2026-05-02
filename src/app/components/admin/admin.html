@@ -1,0 +1,141 @@
+<div class="oldal-hater" [class.dark-theme]="isDarkMode">
+  <!-- FEJLÉC -->
+  <mat-card class="fejlec-kartya admin-fejlec">
+    <div class="fejlec-tartalom">
+      <div class="cim-resz">
+        <mat-icon class="fejlec-ikon">admin_panel_settings</mat-icon>
+        <span class="fejlec-cim">Kovács Bt. - Admin Vezérlőpult</span>
+      </div>
+      <div class="gomb-resz">
+        <button mat-icon-button (click)="toggleDarkMode()" style="color: white;">
+          <mat-icon>{{ isDarkMode ? 'light_mode' : 'dark_mode' }}</mat-icon>
+        </button>
+        <div class="felhasznalo-info" *ngIf="bejelentkezettAdmin">
+          <mat-icon>shield</mat-icon>
+          <span>{{ bejelentkezettAdmin.nev }}</span>
+        </div>
+        <button mat-stroked-button class="kijelentkezes-gomb" (click)="kijelentkezes()">Kijelentkezés</button>
+      </div>
+    </div>
+  </mat-card>
+
+  <div class="admin-munkaterulet">
+    
+    <!-- 1. OSZLOP: ÚJ DOLGOZÓ REGISZTRÁLÁSA -->
+    <div class="regisztracios-oszlop">
+      <mat-card class="reg-kartya">
+        <mat-card-header class="kartya-fejlec-belso">
+          <mat-card-title>Új dolgozó regisztrálása</mat-card-title>
+        </mat-card-header>
+        <mat-card-content class="form-tartalom">
+          <mat-form-field appearance="outline" class="teljes-szelesseg">
+            <mat-label>Dolgozó neve</mat-label>
+            <input matInput [(ngModel)]="ujDolgozo.nev">
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="teljes-szelesseg">
+            <mat-label>E-mail cím</mat-label>
+            <input matInput [(ngModel)]="ujDolgozo.email">
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="teljes-szelesseg">
+            <mat-label>Jelszó</mat-label>
+            <input matInput type="password" [(ngModel)]="ujDolgozo.jelszo">
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="teljes-szelesseg">
+            <mat-label>Jelszó megerősítése</mat-label>
+            <input matInput type="password" [(ngModel)]="ujDolgozo.jelszoUjra">
+          </mat-form-field>
+          <button mat-flat-button color="primary" class="teljes-szelesseg reg-gomb" (click)="ujFiokRegisztralasa()">
+            Fiók létrehozása
+          </button>
+        </mat-card-content>
+      </mat-card>
+    </div>
+
+    <!-- 2. OSZLOP: STATISZTIKÁK ÉS NAPLÓK -->
+    <div class="statisztika-oszlop">
+      
+      <!-- HETI NAVIGÁCIÓS SÁV -->
+      <div class="szekcio-fejlec admin-het-valaszto">
+        <div class="cim-es-het">
+          <h2><mat-icon>bar_chart</mat-icon> Dolgozói adatok</h2>
+          <div class="het-kijelzo">
+            {{ megjelenitettHetfo | date:'yyyy. MM. dd.' }} - 
+            {{ (megjelenitettHetfo.getTime() + 6*24*60*60*1000) | date:'MM. dd.' }}
+          </div>
+        </div>
+        <div class="het-navigacio">
+          <button mat-icon-button (click)="valtas(-7)">
+            <mat-icon>chevron_left</mat-icon>
+          </button>
+          <button mat-stroked-button (click)="valtas(0)">Ma</button>
+          <button mat-icon-button (click)="valtas(7)">
+            <mat-icon>chevron_right</mat-icon>
+          </button>
+        </div>
+      </div>
+
+      <!-- DOLGOZÓI KÁRTYÁK LISTÁJA -->
+      <div class="vizszintes-gorgeto">
+        @for (dolgozo of dolgozokStatisztikakkal; track dolgozo._id) {
+          <mat-card class="dolgozo-stat-kartya">
+            
+            <!-- Név és Email -->
+            <div class="dolgozo-fej">
+              <div class="dolgozo-nev">{{ dolgozo.nev }}</div>
+              <div class="dolgozo-email">{{ dolgozo.email }}</div>
+            </div>
+            
+            <!-- Heti összesítő -->
+            <div class="stat-sor">
+              <span class="stat-cimke">Heti teljesítmény:</span>
+              <span class="stat-ertek">{{ dolgozo.heti | idoFormazo }}</span>
+            </div>
+
+            <!-- RÉSZLETES HETI NAPLÓ -->
+            <div class="admin-reszletek-lista">
+              <div class="lista-alcim">E heti rögzítések:</div>
+              @if (dolgozo.reszletek && dolgozo.reszletek.length > 0) {
+                <div class="reszletek-gorgeto">
+                  @for (ora of dolgozo.reszletek; track ora._id) {
+                    <div class="reszlet-sor">
+                      <span class="reszlet-datum">{{ ora.datum | date:'MM.dd.' }}</span>
+                      <span class="reszlet-kat">{{ ora.kategoria }}</span>
+                      <span class="reszlet-ido">{{ ora.orakSzama | idoFormazo }}</span>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <div class="nincs-adat">Nincs rögzített munka ezen a héten.</div>
+              }
+            </div>
+
+            <!-- ÜZENETKÜLDÉS A DOLGOZÓNAK -->
+            <div class="admin-uzenet-szekcio">
+              <mat-form-field appearance="outline" class="teljes-szelesseg">
+                <mat-label>Üzenet a dolgozónak</mat-label>
+                <textarea matInput [(ngModel)]="dolgozo.uzenet" placeholder="Írj valamit a dashboardjára..."></textarea>
+              </mat-form-field>
+              <button mat-flat-button color="accent" class="teljes-szelesseg" (click)="uzenetMentese(dolgozo)">
+                <mat-icon>send</mat-icon> Üzenet mentése
+              </button>
+            </div>
+
+            <!-- Összesített teljesítmény -->
+            <div class="stat-osszesen-kis">
+              <span class="stat-cimke">Mindösszesen rögzítve:</span>
+              <div class="stat-ertek-nagy">{{ dolgozo.osszes | idoFormazo }}</div>
+            </div>
+
+            <!-- Akciók -->
+            <div class="kartya-akciok">
+              <button mat-button color="warn" (click)="torlesInditasa(dolgozo)">
+                <mat-icon>delete_forever</mat-icon> Fiók törlése
+              </button>
+            </div>
+          </mat-card>
+        }
+      </div>
+      
+    </div>
+  </div>
+</div>
